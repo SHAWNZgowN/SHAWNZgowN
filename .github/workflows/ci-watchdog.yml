@@ -12,6 +12,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check generator workflow health
         env:
@@ -31,8 +32,9 @@ jobs:
           gh label list --limit 200 --json name --jq '.[].name' | grep -qx 'ci-alert' \
             || { gh label create ci-alert --color D93F0B --description "Automated CI health alert" >/dev/null || true; }
 
-          open_alerts="$(gh api "search/issues" -X GET -f q="repo:${GH_REPO} type:issue state:open label:ci-alert" --jq '.items[] | "\(.number)\t\(.title)"' || true)"
+          open_alerts="$(gh issue list --repo "$GH_REPO" --state open --label ci-alert --limit 100 --json number,title --jq '.[] | "\(.number)\t\(.title)"')"
 
+          failed=0
           for wf in "${monitored[@]}"; do
             id="${id_by_name[$wf]:-}"
             if [ -z "$id" ]; then
@@ -40,12 +42,19 @@ jobs:
               continue
             fi
 
-            newest="$(gh api "repos/${GH_REPO}/actions/workflows/${id}/runs?per_page=3" --jq '.workflow_runs[0] | "\(.status)\t\(.conclusion // "none")\t\(.html_url)"')"
+            if ! newest="$(gh api "repos/${GH_REPO}/actions/workflows/${id}/runs?per_page=1" --jq 'if (.workflow_runs | length) == 0 then "none\tnone\t" else .workflow_runs[0] | "\(.status)\t\(.conclusion // "none")\t\(.html_url)" end')"; then
+              echo "::error title=Watchdog API error::Failed to fetch runs for ${wf}"
+              failed=1
+              continue
+            fi
             status="$(cut -f1 <<< "$newest")"
             conclusion="$(cut -f2 <<< "$newest")"
             run_url="$(cut -f3 <<< "$newest")"
 
             case "$status" in
+              none)
+                echo "${wf}: no runs yet"
+                continue ;;
               completed)
                 case "$conclusion" in
                   success|skipped|neutral) verdict="healthy" ;;
@@ -54,11 +63,11 @@ jobs:
               *) verdict="pending" ;;
             esac
 
-            alert_num="$(awk -F'\t' -v t="🚨 CI failing: ${wf}" '$2==t {print $1}' <<< "$open_alerts" || true)"
+            alert_nums="$(ALERT_TITLE="🚨 CI failing: ${wf}" awk -F'\t' '$2 == ENVIRON["ALERT_TITLE"] {print $1}' <<< "$open_alerts")"
 
             case "$verdict" in
               broken)
-                if [ -z "$alert_num" ]; then
+                if [ -z "$alert_nums" ]; then
                   body="$(printf '%s\n' \
                     "**Workflow:** \`${wf}\`" \
                     "**Run:** ${run_url}" \
@@ -67,11 +76,15 @@ jobs:
                     "Opened automatically by the CI watchdog. It closes itself once the next run of this workflow succeeds." )"
                   gh issue create --title "🚨 CI failing: ${wf}" --label ci-alert --body "$body"
                 else
-                  echo "${wf}: still failing, alert #${alert_num} remains open"
+                  echo "${wf}: still failing, alert(s) remain open: $(tr '\n' ' ' <<< "$alert_nums")"
                 fi ;;
               healthy)
-                if [ -n "$alert_num" ]; then
-                  gh issue close "$alert_num" --comment "✅ Recovered: latest run succeeded — ${run_url}"
+                if [ -n "$alert_nums" ]; then
+                  while IFS= read -r num; do
+                    if [ -n "$num" ]; then
+                      gh issue close "$num" --comment "✅ Recovered: latest run succeeded — ${run_url}"
+                    fi
+                  done <<< "$alert_nums"
                 else
                   echo "${wf}: healthy"
                 fi ;;
@@ -79,3 +92,5 @@ jobs:
                 echo "${wf}: latest run in progress, checking again later" ;;
             esac
           done
+
+          exit "$failed"
