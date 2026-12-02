@@ -8,9 +8,14 @@ name: Generate contribution snake
 permissions:
   contents: write
 
+concurrency:
+  group: profile-repo-writes
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out profile repository
         uses: actions/checkout@v4
@@ -29,3 +34,4 @@ jobs:
           default_author: github_actions
           message: "chore: update contribution snake"
           add: "dist"
+          pull: '--rebase --autostash'
