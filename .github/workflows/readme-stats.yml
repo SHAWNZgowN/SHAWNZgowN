@@ -21,6 +21,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Generate GitHub overview stats card
+        id: stats_1
+        continue-on-error: true
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&rank_icon=github&hide_border=true&disable_animations=true&bg_color=0B1018&title_color=22D3EE&icon_color=A3E635&text_color=CBD5E1&ring_color=A3E635&border_color=243447
+          path: profile/stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Retry GitHub overview stats card after backoff
+        if: steps.stats_1.outcome == 'failure'
+        run: sleep 15
+
+      - name: Generate GitHub overview stats card (retry)
+        if: steps.stats_1.outcome == 'failure'
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: stats
@@ -30,6 +46,22 @@ jobs:
           fail_on_error: true
 
       - name: Generate top languages stats card
+        id: top_langs_1
+        continue-on-error: true
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide_border=true&disable_animations=true&bg_color=0B1018&title_color=22D3EE&text_color=CBD5E1&border_color=243447
+          path: profile/top-langs.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Retry top languages stats card after backoff
+        if: steps.top_langs_1.outcome == 'failure'
+        run: sleep 15
+
+      - name: Generate top languages stats card (retry)
+        if: steps.top_langs_1.outcome == 'failure'
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: top-langs

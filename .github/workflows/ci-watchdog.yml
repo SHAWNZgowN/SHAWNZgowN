@@ -9,10 +9,14 @@ permissions:
   actions: read
   issues: write
 
+concurrency:
+  group: ci-watchdog
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Check generator workflow health
         env:
@@ -23,14 +27,16 @@ jobs:
 
           monitored=("Generate readme stats cards" "Generate contribution snake" "Generate 3D contribution graph")
 
-          ids="$(gh api "repos/${GH_REPO}/actions/workflows" --jq '.workflows[] | "\(.name)\t\(.id)"')"
-          declare -A id_by_name
-          while IFS=$'\t' read -r name id; do
+          workflows="$(gh api --paginate "repos/${GH_REPO}/actions/workflows" --jq '.workflows[] | "\(.name)\t\(.id)\t\(.state)"')"
+          declare -A id_by_name state_by_name
+          while IFS=$'\t' read -r name id state; do
+            [ -n "$name" ] || continue
             id_by_name["$name"]="$id"
-          done <<< "$ids"
+            state_by_name["$name"]="$state"
+          done <<< "$workflows"
 
-          gh label list --limit 200 --json name --jq '.[].name' | grep -qx 'ci-alert' \
-            || { gh label create ci-alert --color D93F0B --description "Automated CI health alert" >/dev/null || true; }
+          gh api "repos/${GH_REPO}/labels/ci-alert" >/dev/null 2>&1 \
+            || gh label create ci-alert --repo "$GH_REPO" --color D93F0B --description "Automated CI health alert" >/dev/null
 
           open_alerts="$(gh issue list --repo "$GH_REPO" --state open --label ci-alert --limit 100 --json number,title --jq '.[] | "\(.number)\t\(.title)"')"
 
@@ -39,29 +45,37 @@ jobs:
             id="${id_by_name[$wf]:-}"
             if [ -z "$id" ]; then
               echo "::error title=Watchdog config::Monitored workflow not found: ${wf}"
-              continue
-            fi
-
-            if ! newest="$(gh api "repos/${GH_REPO}/actions/workflows/${id}/runs?per_page=1" --jq 'if (.workflow_runs | length) == 0 then "none\tnone\t" else .workflow_runs[0] | "\(.status)\t\(.conclusion // "none")\t\(.html_url)" end')"; then
-              echo "::error title=Watchdog API error::Failed to fetch runs for ${wf}"
               failed=1
               continue
             fi
-            status="$(cut -f1 <<< "$newest")"
-            conclusion="$(cut -f2 <<< "$newest")"
-            run_url="$(cut -f3 <<< "$newest")"
 
-            case "$status" in
-              none)
-                echo "${wf}: no runs yet"
-                continue ;;
-              completed)
-                case "$conclusion" in
-                  success|skipped|neutral) verdict="healthy" ;;
-                  *) verdict="broken" ;;
-                esac ;;
-              *) verdict="pending" ;;
-            esac
+            wf_state="${state_by_name[$wf]:-}"
+            if [ "$wf_state" != "active" ]; then
+              verdict="broken"
+              conclusion="workflow_${wf_state}"
+              run_url="https://github.com/${GH_REPO}/actions/workflows/${id}"
+            else
+              if ! newest="$(gh api "repos/${GH_REPO}/actions/workflows/${id}/runs?per_page=1" --jq 'if (.workflow_runs | length) == 0 then "none\tnone\t" else .workflow_runs[0] | "\(.status)\t\(.conclusion // "none")\t\(.html_url)" end')"; then
+                echo "::error title=Watchdog API error::Failed to fetch runs for ${wf}"
+                failed=1
+                continue
+              fi
+              status="$(cut -f1 <<< "$newest")"
+              conclusion="$(cut -f2 <<< "$newest")"
+              run_url="$(cut -f3 <<< "$newest")"
+
+              case "$status" in
+                none)
+                  echo "${wf}: no runs yet"
+                  continue ;;
+                completed)
+                  case "$conclusion" in
+                    success|skipped|neutral) verdict="healthy" ;;
+                    *) verdict="broken" ;;
+                  esac ;;
+                *) verdict="pending" ;;
+              esac
+            fi
 
             alert_nums="$(ALERT_TITLE="🚨 CI failing: ${wf}" awk -F'\t' '$2 == ENVIRON["ALERT_TITLE"] {print $1}' <<< "$open_alerts")"
 
