@@ -7,9 +7,5 @@
       </g>
     </mask>
   </defs>
-  <style>
-    .tile { fill: #4D7C0F; }
-    @media (prefers-color-scheme: dark) { .tile { fill: #A3E635; } }
-  </style>
-  <rect class="tile" width="64" height="64" rx="14" mask="url(#ghMask)" />
+  <rect width="64" height="64" rx="14" fill="#4D7C0F" mask="url(#ghMask)" />
 </svg>

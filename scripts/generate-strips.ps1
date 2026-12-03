@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $assets = Join-Path $PSScriptRoot '..\assets'
+$utf8NoBom = [Text.UTF8Encoding]::new($false)
 
 $categories = @(
     @{ name = 'languages'; icons = 'ts,js,py,php';                       custom = @() }
@@ -16,52 +17,103 @@ $categories = @(
     @{ name = 'tools';     icons = 'git,github,vscode';                  custom = @('codex', 'claudecode') }
 )
 
+function Read-SvgXml {
+    param([string]$Text)
+    if ([string]::IsNullOrWhiteSpace($Text)) { throw 'Empty SVG content' }
+    $settings = [Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = 'Prohibit'
+    $sr = [IO.StringReader]::new($Text)
+    $reader = [Xml.XmlReader]::Create($sr, $settings)
+    try {
+        $doc = [xml]::new()
+        $doc.Load($reader)
+    } finally {
+        $reader.Dispose()
+        $sr.Dispose()
+    }
+    if ($null -eq $doc.DocumentElement -or $doc.DocumentElement.LocalName -ne 'svg') {
+        throw "Expected <svg> root element, got <$($doc.DocumentElement.LocalName)>"
+    }
+    return $doc
+}
+
 function Get-SkilliconsStrip {
     param([string]$Icons, [string]$Theme)
-    $url = "https://skillicons.dev/icons?i=$Icons&theme=$Theme"
-    Write-Host "Fetching $url"
-    return (Invoke-WebRequest -Uri $url -UseBasicParsing).Content
+    $url = "https://skillicons.dev/icons?i=$Icons&theme=$Theme&perline=50"
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            Write-Host "Fetching $url"
+            $res = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30
+            if ($null -ne $res.RawContentStream -and $res.RawContentStream.Length -gt 0) {
+                $ms = [IO.MemoryStream]::new()
+                try {
+                    $res.RawContentStream.Position = 0
+                    $res.RawContentStream.CopyTo($ms)
+                    return $utf8NoBom.GetString($ms.ToArray())
+                } finally {
+                    $ms.Dispose()
+                }
+            }
+            if ($res.Content -is [byte[]]) { return $utf8NoBom.GetString($res.Content) }
+            return [string]$res.Content
+        } catch {
+            if ($attempt -eq 3) { throw }
+            Start-Sleep -Seconds (2 * $attempt)
+        }
+    }
 }
 
 function Add-CustomTiles {
-    param([string]$Strip, [string[]]$Custom, [string]$Theme)
+    param([xml]$Doc, [string[]]$Custom, [string]$Theme)
 
-    $root = [regex]::Match($Strip, '<svg width="[\d.]+" height="48" viewBox="0 0 (\d+) 256"')
-    if (-not $root.Success) { throw 'Unexpected skillicons strip root tag' }
-    $width = [int]$root.Groups[1].Value
+    $vb = ($Doc.DocumentElement.GetAttribute('viewBox') -split '\s+') | Where-Object { $_ -ne '' }
+    if ($vb.Count -ne 4 -or [int]$vb[3] -ne 256) {
+        throw "Unexpected skillicons viewBox: '$($Doc.DocumentElement.GetAttribute('viewBox'))'"
+    }
+    $width = [int]$vb[2]
+    $ns = $Doc.DocumentElement.NamespaceURI
 
     $x = $width + 44
-    $insert = ''
     foreach ($name in $Custom) {
-        $path = Join-Path $assets "icon-$name-$theme.svg"
-        $svg = (Get-Content $path -Raw).Trim()
-        $insert += "        <g transform=`"translate($x, 0)`">`n          $svg`n        </g>`n"
-        $x += 256 + 44
-    }
-    $newWidth = $width + 300 * $Custom.Count
+        $path = Join-Path $assets "icon-$name-$Theme.svg"
+        if (-not (Test-Path -LiteralPath $path)) { throw "Missing custom icon: $path" }
+        $raw = [IO.File]::ReadAllText($path, $utf8NoBom)
+        if ([string]::IsNullOrWhiteSpace($raw)) { throw "Empty icon file: $path" }
+        $tileDoc = Read-SvgXml -Text $raw
 
-    # Update the root svg's width and viewBox, then insert tiles before the closing tag.
-    $strip = [regex]::Replace($Strip, '<svg width="[\d.]+" height="48" viewBox="0 0 \d+ 256"',
-        "<svg width=`"$([string]::Format([cultureinfo]::InvariantCulture, '{0}', $newWidth * 48 / 256))`" height=`"48`" viewBox=`"0 0 $newWidth 256`"",
-        'None') # single occurrence at the start
-    $idx = $strip.LastIndexOf('</svg>')
-    $strip = $strip.Substring(0, $idx) + $insert + $strip.Substring($idx)
-    return $strip
+        $g = $Doc.CreateElement('g', $ns)
+        $g.SetAttribute('transform', "translate($x, 0)")
+        [void]$g.AppendChild($Doc.ImportNode($tileDoc.DocumentElement, $true))
+        [void]$Doc.DocumentElement.AppendChild($g)
+        $x += 300
+    }
+
+    $newWidth = $width + 300 * $Custom.Count
+    $Doc.DocumentElement.SetAttribute('width', [string]::Format([cultureinfo]::InvariantCulture, '{0}', $newWidth * 48 / 256))
+    $Doc.DocumentElement.SetAttribute('height', '48')
+    $Doc.DocumentElement.SetAttribute('viewBox', "0 0 $newWidth 256")
+    return $Doc
 }
 
-foreach ($cat in $categories) {
-    foreach ($theme in @('dark', 'light')) {
-        $strip = Get-SkilliconsStrip -Icons $cat.icons -Theme $theme
-        if ($cat.custom.Count -gt 0) {
-            $strip = Add-CustomTiles -Strip $strip -Custom $cat.custom -Theme $theme
+if ($MyInvocation.InvocationName -ne '.') {
+    $outputs = @()
+    foreach ($cat in $categories) {
+        foreach ($theme in @('dark', 'light')) {
+            $raw = Get-SkilliconsStrip -Icons $cat.icons -Theme $theme
+            $doc = Read-SvgXml -Text $raw
+            if ($cat.custom.Count -gt 0) {
+                $doc = Add-CustomTiles -Doc $doc -Custom $cat.custom -Theme $theme
+            }
+
+            $content = ($doc.OuterXml -replace "\r\n?", "`n").TrimEnd("`n") + "`n"
+            $out = Join-Path $assets "stack-$($cat.name)-$theme.svg"
+            $outputs += @{ Path = $out; Content = $content }
         }
+    }
 
-        # Sanity check: must be parseable XML.
-        [xml]$null = $strip
-
-        $out = Join-Path $assets "stack-$($cat.name)-$theme.svg"
-        [IO.File]::WriteAllText($out, $strip)
-        $kb = '{0:N1}' -f ((Get-Item $out).Length / 1KB)
-        Write-Host "Wrote $out ($kb KB)"
+    foreach ($item in $outputs) {
+        [IO.File]::WriteAllText($item.Path, $item.Content, $utf8NoBom)
+        $kb = '{0:N1}' -f ((Get-Item -LiteralPath $item.Path).Length / 1KB)
+        Write-Host "Wrote $($item.Path) ($kb KB)"
     }
 }

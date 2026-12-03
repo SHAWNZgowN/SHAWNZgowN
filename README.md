@@ -3,15 +3,19 @@
 </p>
 
 <p align="center">
-  <img src="./assets/typing.svg" alt="Hi there, I'm Shawn Harvey Otero! github.com/SHAWNZgowN Full-Stack Web Developer" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/typing-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/typing-light.svg" />
+    <img src="./assets/typing-dark.svg" alt="Hi there, I'm Shawn Harvey Otero! github.com/SHAWNZgowN Full-Stack Web Developer" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://mail.google.com/mail/?view=cm&amp;to=oteroshawnharvey@gmail.com&amp;su=Hello%20Shawn&amp;body=Hi%20Shawn%2C%0AI%20saw%20your%20profile%20and%20would%20like%20to%20talk."><img src="./assets/social-mail.svg" alt="Email Shawn" height="64" /></a>
+  <a href="https://mail.google.com/mail/?view=cm&amp;to=oteroshawnharvey@gmail.com&amp;su=Hello%20Shawn&amp;body=Hi%20Shawn%2C%0AI%20saw%20your%20profile%20and%20would%20like%20to%20talk."><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/social-mail-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/social-mail-light.svg" /><img src="./assets/social-mail-dark.svg" alt="Email Shawn" height="64" /></picture></a>
   &nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/SHAWNZgowN"><img src="./assets/social-github.svg" alt="Shawn on GitHub" height="64" /></a>
+  <a href="https://github.com/SHAWNZgowN"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/social-github-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/social-github-light.svg" /><img src="./assets/social-github-dark.svg" alt="Shawn on GitHub" height="64" /></picture></a>
   &nbsp;&nbsp;&nbsp;
-  <a href="https://www.google.com/maps/search/?api=1&amp;query=Bohol%2C%20Philippines"><img src="./assets/social-location.svg" alt="Bohol, Philippines" height="64" /></a>
+  <a href="https://www.google.com/maps/search/?api=1&amp;query=Bohol%2C%20Philippines"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/social-location-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/social-location-light.svg" /><img src="./assets/social-location-dark.svg" alt="Bohol, Philippines" height="64" /></picture></a>
 </p>
 
 <p align="center">

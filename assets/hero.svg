@@ -15,6 +15,9 @@
       <stop offset="0.5" stop-color="#F8FAFC" stop-opacity="0.75" />
       <stop offset="1" stop-color="#F8FAFC" stop-opacity="0" />
     </linearGradient>
+    <clipPath id="accentClip">
+      <rect x="72" y="190" width="130" height="3" rx="1.5" />
+    </clipPath>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" stroke="#94A3B8" stroke-opacity="0.08" />
     </pattern>
@@ -55,9 +58,10 @@
       to { stroke-dashoffset: -1; }
     }
     @keyframes sweep {
-      0% { transform: translateX(-140px); opacity: 0; }
-      35% { opacity: 1; }
-      100% { transform: translateX(560px); opacity: 0; }
+      0% { transform: translateX(-60px); opacity: 0; }
+      25% { opacity: 1; }
+      75% { opacity: 1; }
+      100% { transform: translateX(140px); opacity: 0; }
     }
     @keyframes blink {
       0%, 100% { opacity: 0.35; }
@@ -65,6 +69,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .rise, .breathe, .signal, .sheen, .blink { animation: none !important; }
+      .sheen { opacity: 0; }
     }
   </style>
 
@@ -88,5 +93,8 @@
 
   <text class="rise d3" x="72" y="163" fill="#F8FAFC" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="46" font-weight="800" letter-spacing="-1.2">Build what <tspan fill="#22D3EE">people</tspan> can use.</text>
 
-  <rect class="rise d4 sheen" x="72" y="190" width="130" height="3" rx="1.5" fill="url(#accent)" />
+  <rect class="rise d4" x="72" y="190" width="130" height="3" rx="1.5" fill="url(#accent)" />
+  <g clip-path="url(#accentClip)">
+    <rect class="sheen" x="72" y="190" width="60" height="3" fill="url(#sheen)" />
+  </g>
 </svg>

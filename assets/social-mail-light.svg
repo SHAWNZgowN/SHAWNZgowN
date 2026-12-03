@@ -8,9 +8,5 @@
       </g>
     </mask>
   </defs>
-  <style>
-    .tile { fill: #0E7490; }
-    @media (prefers-color-scheme: dark) { .tile { fill: #22D3EE; } }
-  </style>
-  <rect class="tile" width="64" height="64" rx="14" mask="url(#mailMask)" />
+  <rect width="64" height="64" rx="14" fill="#0E7490" mask="url(#mailMask)" />
 </svg>

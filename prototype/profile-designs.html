@@ -45,7 +45,7 @@
       .prototype-page {
         min-height: 100vh;
         padding: 34px 30px 118px;
-        overflow: hidden;
+        overflow-x: clip;
       }
 
       .prototype-note {
@@ -621,13 +621,21 @@
         return `<nav class="switcher" aria-label="Prototype variant switcher"><button type="button" data-step="-1" aria-label="Previous variant">←</button><span class="switcher-label" aria-live="polite"><span class="switcher-key">${variant.key}</span><span class="switcher-name">${variant.name}</span></span><button type="button" data-step="1" aria-label="Next variant">→</button></nav>`;
       }
 
+      let activeIndex = 0;
+
       function setVariant(nextIndex, writeUrl = true) {
-        const index = (nextIndex + variants.length) % variants.length;
-        const variant = variants[index];
+        activeIndex = ((nextIndex % variants.length) + variants.length) % variants.length;
+        const variant = variants[activeIndex];
         document.body.className = variant.theme;
         document.getElementById("app").innerHTML = variant.render();
-        document.getElementById("switcher-root").innerHTML = Switcher({ index });
-        if (writeUrl) history.replaceState(null, "", `${location.pathname}?variant=${variant.key}`);
+        document.getElementById("switcher-root").innerHTML = Switcher({ index: activeIndex });
+        if (writeUrl) {
+          try {
+            const url = new URL(location.href);
+            url.searchParams.set("variant", variant.key);
+            history.replaceState(null, "", url);
+          } catch {}
+        }
       }
 
       const requested = new URLSearchParams(location.search).get("variant");
@@ -637,9 +645,7 @@
       document.addEventListener("click", (event) => {
         const button = event.target.closest("[data-step]");
         if (!button) return;
-        const currentKey = new URLSearchParams(location.search).get("variant") || variants[initialIndex].key;
-        const currentIndex = variants.findIndex((variant) => variant.key === currentKey.toUpperCase());
-        setVariant(currentIndex + Number(button.dataset.step));
+        setVariant(activeIndex + Number(button.dataset.step));
       });
 
       document.addEventListener("keydown", (event) => {
@@ -647,9 +653,7 @@
         if (tag === "INPUT" || tag === "TEXTAREA" || event.target.isContentEditable) return;
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           event.preventDefault();
-          const currentKey = new URLSearchParams(location.search).get("variant") || variants[initialIndex].key;
-          const currentIndex = variants.findIndex((variant) => variant.key === currentKey.toUpperCase());
-          setVariant(currentIndex + (event.key === "ArrowRight" ? 1 : -1));
+          setVariant(activeIndex + (event.key === "ArrowRight" ? 1 : -1));
         }
       });
     </script>
