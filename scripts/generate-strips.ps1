@@ -4,9 +4,13 @@
 # Skillicons source: https://github.com/tandpfun/skill-icons (MIT).
 
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+}
 
+if ([string]::IsNullOrWhiteSpace($PSScriptRoot)) { throw 'Script must be run from a file so $PSScriptRoot is set.' }
 $assets = Join-Path $PSScriptRoot '..\assets'
+if (-not (Test-Path -LiteralPath $assets -PathType Container)) { throw "Assets directory not found: $assets" }
 $utf8NoBom = [Text.UTF8Encoding]::new($false)
 
 $categories = @(
@@ -39,7 +43,7 @@ function Read-SvgXml {
 
 function Get-SkilliconsStrip {
     param([string]$Icons, [string]$Theme)
-    $url = "https://skillicons.dev/icons?i=$Icons&theme=$Theme&perline=50"
+    $url = "https://skillicons.dev/icons?i=$([uri]::EscapeDataString($Icons))&theme=$([uri]::EscapeDataString($Theme))&perline=50"
     for ($attempt = 1; $attempt -le 3; $attempt++) {
         try {
             Write-Host "Fetching $url"
