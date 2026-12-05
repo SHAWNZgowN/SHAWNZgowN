@@ -32,7 +32,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-languages-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/stack-languages-light.svg" />
-    <img src="./assets/stack-languages-dark.svg" alt="TypeScript, JavaScript, Python, PHP" height="48" />
+    <img src="./assets/stack-languages-dark.svg" alt="TypeScript, JavaScript, Python, PHP" />
   </picture>
 </p>
 
@@ -42,7 +42,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-frontend-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/stack-frontend-light.svg" />
-    <img src="./assets/stack-frontend-dark.svg" alt="React, Vue, Tailwind CSS, htmx, HTML, CSS, shadcn/ui, DaisyUI" height="48" />
+    <img src="./assets/stack-frontend-dark.svg" alt="React, Vue, Tailwind CSS, htmx, HTML, CSS, shadcn/ui, DaisyUI" />
   </picture>
 </p>
 
@@ -52,7 +52,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-backend-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/stack-backend-light.svg" />
-    <img src="./assets/stack-backend-dark.svg" alt="NestJS, Django, Laravel" height="48" />
+    <img src="./assets/stack-backend-dark.svg" alt="NestJS, Django, Laravel" />
   </picture>
 </p>
 
@@ -62,7 +62,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-data-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/stack-data-light.svg" />
-    <img src="./assets/stack-data-dark.svg" alt="GraphQL, Apollo, PostgreSQL, Prisma, REST APIs and Swagger" height="48" />
+    <img src="./assets/stack-data-dark.svg" alt="GraphQL, Apollo, PostgreSQL, Prisma, REST APIs and Swagger" />
   </picture>
 </p>
 
@@ -72,7 +72,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-tools-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/stack-tools-light.svg" />
-    <img src="./assets/stack-tools-dark.svg" alt="Git, GitHub, Visual Studio Code, OpenAI Codex, Claude Code" height="48" />
+    <img src="./assets/stack-tools-dark.svg" alt="Git, GitHub, Visual Studio Code, OpenAI Codex, Claude Code" />
   </picture>
 </p>
 
