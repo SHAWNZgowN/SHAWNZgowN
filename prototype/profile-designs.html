@@ -277,7 +277,7 @@
 
       .a-brand-snake-head strong { color: var(--cyan); }
 
-      .a-brand-grid { position: relative; display: grid; grid-template-rows: repeat(7, minmax(5px, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(4px, 1fr); gap: 4px; min-height: 108px; padding: 9px; border: 1px solid rgba(34, 211, 238, 0.18); border-radius: 9px; background: #000; }
+      .a-brand-grid { position: relative; display: grid; grid-template-rows: repeat(7, minmax(5px, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; min-height: 108px; padding: 9px; border: 1px solid rgba(34, 211, 238, 0.18); border-radius: 9px; background: #000; }
 
       .a-contrib-cell { position: relative; z-index: 1; aspect-ratio: 1; min-width: 0; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03); }
 
@@ -455,26 +455,37 @@
 
       @media (max-width: 800px) {
         .prototype-page { padding: 22px 18px 118px; }
-        .a-shell, .b-intro, .b-body, .c-hero, .c-intro, .c-grid, .c-bottom, .a-github-grid, .a-summary-strip { grid-template-columns: 1fr; }
+        .a-shell, .b-intro, .b-body, .c-hero, .c-intro, .c-grid, .c-bottom, .a-github-grid, .a-summary-strip { grid-template-columns: minmax(0, 1fr); }
+        .a-brand-grid { gap: 2px; }
         .a-rail { position: static; }
         .a-main-head { align-items: start; flex-direction: column; }
         .a-split { grid-template-columns: 1fr; gap: 28px; }
         .b-col + .b-col { border-top: 1px solid rgba(42, 255, 117, 0.2); border-left: 0; }
-        .c-title { font-size: clamp(60px, 20vw, 150px); }
-        .c-stamp { position: absolute; right: 0; bottom: 35px; width: 118px; height: 118px; }
+        .c-hero { min-height: auto; gap: 24px; }
+        .c-title { font-size: clamp(54px, 18vw, 150px); }
+        .c-stamp { position: static; justify-self: start; width: 118px; height: 118px; }
         .c-stamp::after { width: 100px; height: 100px; }
         .c-block, .c-block + .c-block { min-height: auto; padding: 28px 0; border-left: 0; }
         .c-block + .c-block { border-top: 1px solid #171717; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        * { scroll-behavior: auto !important; transition: none !important; }
+        * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
       }
     </style>
   </head>
   <body>
     <div id="app"></div>
-    <div id="switcher-root"></div>
+    <div id="switcher-root">
+      <nav class="switcher" aria-label="Prototype variant switcher">
+        <button type="button" data-step="-1" aria-label="Previous variant">←</button>
+        <span class="switcher-label" aria-live="polite">
+          <span class="switcher-key"></span>
+          <span class="switcher-name"></span>
+        </span>
+        <button type="button" data-step="1" aria-label="Next variant">→</button>
+      </nav>
+    </div>
 
     <script>
       const variants = [
@@ -506,7 +517,7 @@
             <div class="a-brand-grid" role="img" aria-label="Prototype contribution grid with black empty cells, blue contribution levels, and a lime animated snake">
               ${cells}
               <svg class="a-snake-overlay" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
-                <path class="a-snake-path" pathLength="1" d="M1 13 C7 13 7 3 13 3 S25 13 31 13 S43 3 49 3 S61 13 67 13 S79 3 85 3 S92 13 99 7" />
+                <path class="a-snake-path" pathLength="1" vector-effect="non-scaling-stroke" d="M1 13 C7 13 7 3 13 3 S25 13 31 13 S43 3 49 3 S61 13 67 13 S79 3 85 3 S92 13 99 7" />
               </svg>
             </div>
             <div class="a-brand-snake-foot"><span>empty → active</span><span class="a-snake-legend"><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i></span><span>lime snake</span></div>
@@ -559,12 +570,12 @@
                 <section class="a-section a-snake">
                   <div><h3>GitHub signals</h3><p class="a-snake-intro">A compact read on activity, language mix, streaks, and contribution rhythm—kept inside the same navy, lime, and cyan visual system.</p></div>
                   <div class="a-github-grid">
-                    <div class="a-github-card"><img src="https://github-readme-stats.vercel.app/api?username=SHAWNZgowN&amp;show_icons=true&amp;include_all_commits=true&amp;rank_icon=github&amp;hide_border=true&amp;bg_color=0B1018&amp;title_color=22D3EE&amp;icon_color=A3E635&amp;text_color=CBD5E1&amp;ring_color=A3E635&amp;border_color=243447" alt="GitHub overview statistics" /></div>
-                    <div class="a-github-card"><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=SHAWNZgowN&amp;layout=compact&amp;langs_count=8&amp;hide_border=true&amp;bg_color=0B1018&amp;title_color=22D3EE&amp;text_color=CBD5E1&amp;border_color=243447" alt="Most used GitHub languages" /></div>
+                    <div class="a-github-card"><img src="../profile/stats.svg" alt="GitHub overview statistics" /></div>
+                    <div class="a-github-card"><img src="../profile/top-langs.svg" alt="Most used GitHub languages" /></div>
                     <div class="a-github-card wide"><img src="https://streak-stats.demolab.com?user=SHAWNZgowN&amp;hide_border=true&amp;background=0B1018&amp;border=243447&amp;ring=A3E635&amp;fire=22D3EE&amp;currStreakLabel=22D3EE&amp;sideLabels=CBD5E1&amp;currStreakNum=F8FAFC&amp;sideNums=F8FAFC&amp;dates=64748B" alt="GitHub contribution streak statistics" /></div>
                     <div class="a-summary-strip"><div class="a-github-card"><img src="https://github-profile-summary-cards.vercel.app/api/cards/repos-per-language?username=SHAWNZgowN&amp;theme=github_dark" alt="Repositories per language summary" /></div><div class="a-github-card"><img src="https://github-profile-summary-cards.vercel.app/api/cards/most-commit-language?username=SHAWNZgowN&amp;theme=github_dark" alt="Most committed language summary" /></div><div class="a-github-card"><img src="https://github-profile-summary-cards.vercel.app/api/cards/productive-time?username=SHAWNZgowN&amp;theme=github_dark&amp;utcOffset=8" alt="Productive coding time summary" /></div></div>
                     <div class="a-github-card wide"><img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=SHAWNZgowN&amp;theme=github_dark" alt="GitHub profile details summary" /></div>
-                    <div class="a-github-card wide a-3d-card" id="brand-3d-preview"><div class="a-3d-meta"><span><strong>3D contribution profile</strong> / reference composition</span><span>brand remap</span></div><img src="https://raw.githubusercontent.com/Ahtisham-1214/Ahtisham-1214/output-3d-contrib/profile-green-dual.svg" alt="3D GitHub contribution profile adapted to the brand palette" /></div>
+                    <div class="a-github-card wide a-3d-card" id="brand-3d-preview"><div class="a-3d-meta"><span><strong>3D contribution profile</strong> / reference composition</span><span>brand remap</span></div><img src="../profile-3d-contrib/profile-brand.svg" alt="3D GitHub contribution profile adapted to the brand palette" /></div>
                   </div>
                   ${BrandContributionGrid()}
                 </section>
@@ -616,11 +627,8 @@
           </main>`;
       }
 
-      function Switcher({ index }) {
-        const variant = variants[index];
-        return `<nav class="switcher" aria-label="Prototype variant switcher"><button type="button" data-step="-1" aria-label="Previous variant">←</button><span class="switcher-label" aria-live="polite"><span class="switcher-key">${variant.key}</span><span class="switcher-name">${variant.name}</span></span><button type="button" data-step="1" aria-label="Next variant">→</button></nav>`;
-      }
-
+      const switcherKey = document.querySelector(".switcher-key");
+      const switcherName = document.querySelector(".switcher-name");
       let activeIndex = 0;
 
       function setVariant(nextIndex, writeUrl = true) {
@@ -628,7 +636,8 @@
         const variant = variants[activeIndex];
         document.body.className = variant.theme;
         document.getElementById("app").innerHTML = variant.render();
-        document.getElementById("switcher-root").innerHTML = Switcher({ index: activeIndex });
+        switcherKey.textContent = variant.key;
+        switcherName.textContent = variant.name;
         if (writeUrl) {
           try {
             const url = new URL(location.href);
@@ -643,14 +652,17 @@
       setVariant(initialIndex, false);
 
       document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
         const button = event.target.closest("[data-step]");
         if (!button) return;
         setVariant(activeIndex + Number(button.dataset.step));
       });
 
       document.addEventListener("keydown", (event) => {
-        const tag = event.target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || event.target.isContentEditable) return;
+        if (event.target instanceof Element) {
+          const tag = event.target.tagName;
+          if (tag === "INPUT" || tag === "TEXTAREA" || event.target.isContentEditable) return;
+        }
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           event.preventDefault();
           setVariant(activeIndex + (event.key === "ArrowRight" ? 1 : -1));
